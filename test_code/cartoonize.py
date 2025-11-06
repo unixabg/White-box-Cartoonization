@@ -7,7 +7,13 @@ import network
 import guided_filter
 from tqdm import tqdm
 
-
+# --- add near the top of the file (after imports) ---
+from pathlib import Path
+import sys
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SCRIPT_DIR.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 def resize_crop(image):
     h, w, c = np.shape(image)
@@ -57,13 +63,37 @@ def cartoonize(load_folder, save_folder, model_path):
 
     
 
-if __name__ == '__main__':
-    model_path = 'saved_models'
-    load_folder = 'test_images'
-    save_folder = 'cartoonized_images'
-    if not os.path.exists(save_folder):
-        os.mkdir(save_folder)
-    cartoonize(load_folder, save_folder, model_path)
+# --- improve location passing ---
+if __name__ == "__main__":
+    import argparse, os
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input_dir",  default=None, help="Folder with input images")
+    parser.add_argument("--output_dir", default=None, help="Folder to write cartoonized images")
+    parser.add_argument("--model_path", default=None, help="TF1 checkpoint dir or prefix")
+
+    args = parser.parse_args()
+
+    # Defaults live next to this script so it works no matter your CWD
+    default_model = SCRIPT_DIR / "saved_models"
+    default_input = SCRIPT_DIR / "test_images"
+    default_output = SCRIPT_DIR / "cartoonized_images"
+
+    # If user passed a value, resolve it against the *current* working dir for intuitive CLI behavior.
+    model_path  = Path(args.model_path).expanduser()  if args.model_path  else default_model
+    load_folder = Path(args.input_dir).expanduser()   if args.input_dir   else default_input
+    save_folder = Path(args.output_dir).expanduser()  if args.output_dir  else default_output
+
+    if not save_folder.exists():
+        save_folder.mkdir(parents=True, exist_ok=True)
+
+    # (Optional) helpful checks:
+    if not load_folder.exists():
+        raise FileNotFoundError(f"--input_dir not found: {load_folder}")
+    if not model_path.exists():
+        raise FileNotFoundError(f"--model_path not found: {model_path}")
+
+    cartoonize(str(load_folder), str(save_folder), str(model_path))
     
 
     
